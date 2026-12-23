@@ -1,9 +1,6 @@
 name: Build Pandora Kernel
 on:
    workflow_dispatch:
-   # 如果你想 push 自动编译，再打开下面这行
-   # push:
-   #   branches: [ main ]
  jobs:
    build:
      runs-on: ubuntu-latest
@@ -13,37 +10,44 @@ on:
        - name: Install dependencies
          run: |
            sudo apt update -y
-           sudo apt install -y git build-essential bc bison flex libelf-dev zip cpio wget curl
-       - name: Download clang toolchain
+           sudo apt install -y git build-essential bc bison flex libelf-dev zip cpio wget curl python3
+       - name: Download prebuilt clang
          run: |
-           git clone --depth=1 https://github.com/llvm/llvm-project.git clang
-           cd clang
-           # 这里你可以换成适配你内核版本的 clang，后续再微调
-       - name: Clone kernel source
+           wget https://github.com/llvm/llvm-project/releases/download/llvmorg-18.0.0/clang+llvm-18.0.0-x86_64-linux-gnu.tar.xz
+           tar -xf clang+llvm-18.0.0-x86_64-linux-gnu.tar.xz
+           mv clang+llvm-18.0.0-x86_64-linux-gnu clang
+           echo "$PWD/clang/bin" >> $GITHUB_PATH
+       - name: Clone Xiaomi kernel (popsicle-w-oss)
          run: |
            git clone --depth=1 -b popsicle-w-oss https://github.com/MiCode/Xiaomi_Kernel_OpenSource.git kernel
-           cd kernel
-       - name: Pull zram-lkm & KSU/SUSFS
+       - name: Find pandora defconfig
+         id: find_def
          run: |
-           # 拉取 zram 算法
+           cd kernel
+           DEF_LIST=$(find arch/arm64/configs -iname "*pandora*")
+           echo "找到的配置文件：$DEF_LIST"
+           echo "DEF=$DEF_LIST" >> $GITHUB_ENV
+       - name: Pull zram-lkm & KSU+SUSFS
+         run: |
            git clone --depth=1 https://github.com/misaka5202/zram-lkm
-           # 拉取 KSU+SUSFS
            git clone --depth=1 https://github.com/cctv18/GKI_KernelSU_SUSFS
-       - name: Apply patches
+       - name: Apply patches & integrate
          run: |
            cd kernel
-           # 这里后续我们再写补丁脚本，先把框架跑通
+           echo "patch placeholder"
        - name: Build kernel
          run: |
            cd kernel
-           # pandora-defconfig
-           make ARCH=arm64 CROSS_COMPILE=../clang/bin/clang- xxx_defconfig
-           make ARCH=arm64 CROSS_COMPILE=../clang/bin/clang- -j$(nproc)
-       - name: Package AnyKernel
-         run: |
-           # 打包刷入 zip，后面再完善
-       - name: Upload artifact
+           if [ -z "$DEF" ]; then
+             echo "⚠️ 没有找到 pandora 开头的 defconfig，改用默认 defconfig"
+             make ARCH=arm64 LLVM=1 defconfig
+           else
+             echo "✅ 使用 $DEF"
+             make ARCH=arm64 LLVM=1 "$DEF"
+           fi
+           make ARCH=arm64 LLVM=1 -j$(nproc)
+       - name: Upload Image
          uses: actions/upload-artifact@v4
          with:
-           name: kernel-flashable-zip
-           path: "*.zip"
+           name: kernel-image
+           path: kernel/arch/arm64/boot/Image
