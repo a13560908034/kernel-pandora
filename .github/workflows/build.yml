@@ -1,9 +1,49 @@
-name: Test
+name: Build Pandora Kernel
 on:
-  workflow_dispatch:
-
-jobs:
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - run: echo "ok"
+   workflow_dispatch:
+   # 如果你想 push 自动编译，再打开下面这行
+   # push:
+   #   branches: [ main ]
+ jobs:
+   build:
+     runs-on: ubuntu-latest
+     steps:
+       - name: Checkout
+         uses: actions/checkout@v4
+       - name: Install dependencies
+         run: |
+           sudo apt update -y
+           sudo apt install -y git build-essential bc bison flex libelf-dev zip cpio wget curl
+       - name: Download clang toolchain
+         run: |
+           git clone --depth=1 https://github.com/llvm/llvm-project.git clang
+           cd clang
+           # 这里你可以换成适配你内核版本的 clang，后续再微调
+       - name: Clone kernel source
+         run: |
+           git clone --depth=1 -b popsicle-w-oss https://github.com/MiCode/Xiaomi_Kernel_OpenSource.git kernel
+           cd kernel
+       - name: Pull zram-lkm & KSU/SUSFS
+         run: |
+           # 拉取 zram 算法
+           git clone --depth=1 https://github.com/misaka5202/zram-lkm
+           # 拉取 KSU+SUSFS
+           git clone --depth=1 https://github.com/cctv18/GKI_KernelSU_SUSFS
+       - name: Apply patches
+         run: |
+           cd kernel
+           # 这里后续我们再写补丁脚本，先把框架跑通
+       - name: Build kernel
+         run: |
+           cd kernel
+           # pandora defconfig
+           make ARCH=arm64 CROSS_COMPILE=../clang/bin/clang- xxx_defconfig
+           make ARCH=arm64 CROSS_COMPILE=../clang/bin/clang- -j$(nproc)
+       - name: Package AnyKernel
+         run: |
+           # 打包刷入 zip，后面再完善
+       - name: Upload artifact
+         uses: actions/upload-artifact@v4
+         with:
+           name: kernel-flashable-zip
+           path: "*.zip"
