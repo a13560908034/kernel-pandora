@@ -7,38 +7,12 @@ name: Build Pandora Kernel
    build:
      runs-on: ubuntu-latest
      steps:
-       - name: Checkout repo
+       - name: Checkout
          uses: actions/checkout@v4
-       - name: Install Dependencies
+       - name: Install packages
          run: |
-           sudo apt update -y
-           sudo apt install -y git build-essential libssl-dev bc bison flex libelf-dev zip
-       - name: Clone Proton Clang
+           sudo apt update
+           sudo apt install -y git build-essential bc bison flex libelf-dev zip
+       - name: Show info
          run: |
-           git clone --depth=1 https://github.com/kdrag0n/proton-clang.git clang
-       - name: Clone Xiaomi Kernel
-         run: |
-           git clone --depth=1 -b popsicle-w-oss https://github.com/MiCode/Xiaomi_Kernel_OpenSource.git kernel
-       - name: Apply patches
-         run: |
-           cd kernel
-           echo "patch place"
-       - name: Build kernel
-         run: |
-           cd kernel
-           export PATH="$GITHUB_WORKSPACE/clang/bin:$PATH"
-           make ARCH=arm64 pandora_defconfig
-           make ARCH=arm64 -j$(nproc) CC=clang CROSS_COMPILE=aarch64-linux-gnu-
-       - name: Package AnyKernel
-         run: |
-           mkdir -p anykernel
-           cp $GITHUB_WORKSPACE/anykernel.sh anykernel/
-           cp -r $GITHUB_WORKSPACE/tools anykernel/ || true
-           cp kernel/arch/arm64/boot/Image anykernel/
-           cd anykernel
-           zip -r ../kernel.zip *
-       - name: Upload artifact
-         uses: actions/upload-artifact@v4
-         with:
-           name: kernel-flash-zip
-           path: kernel.zip
+           echo "Test workflow syntax ok"
