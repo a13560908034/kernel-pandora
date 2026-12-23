@@ -33,6 +33,7 @@ name: Build Pandora Kernel
          run: |
            mkdir -p anykernel
            cp $GITHUB_WORKSPACE/anykernel.sh anykernel/
+           cp -r $GITHUB_WORKSPACE/tools anykernel/ || true
            cp kernel/arch/arm64/boot/Image anykernel/
            cd anykernel
            zip -r ../kernel.zip *
