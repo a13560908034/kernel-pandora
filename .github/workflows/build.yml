@@ -1,18 +1,13 @@
-name: Build Pandora Kernel
- on:
-   push:
-     branches: [ main ]
-   workflow_dispatch:
- jobs:
-   build:
-     runs-on: ubuntu-latest
-     steps:
-       - name: Checkout
-         uses: actions/checkout@v4
-       - name: Install packages
-         run: |
-           sudo apt update
-           sudo apt install -y git build-essential bc bison flex libelf-dev zip
-       - name: Show info
-         run: |
+name: Test
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - name: hello
+        run: echo "ok"
            echo "Test workflow syntax ok"
