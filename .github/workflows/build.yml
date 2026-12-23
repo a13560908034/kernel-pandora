@@ -12,4 +12,4 @@ name: Build Pandora Kernel
        - name: Install deps
          run: |
            sudo apt update -y
-           sudo apt install -y git build-essential bc bison flex libelf-dev zip cpio
+sudo apt install -y git build-essential bc bison flex libelf-dev zip cpio
