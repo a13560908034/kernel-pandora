@@ -13,7 +13,3 @@ on:
          run: |
            sudo apt update -y
            sudo apt install -y git build-essential bc bison flex libelf-dev zip cpio
-       - name: Clone clang
-         run: git clone --depth=1 https://github.com/kdrag0n/proton-clang.git clang
-       - name: Clone kernel
-         run: git clone --depth=1 https://github.com/MiCode/Xiaomi_Kernel_OpenSource.git kernel
