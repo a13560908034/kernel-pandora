@@ -1,47 +1,43 @@
 name: Build Pandora Kernel
-on:
+ on:
    push:
+     branches: [ main ]
    workflow_dispatch:
  jobs:
    build:
      runs-on: ubuntu-latest
      steps:
-       - name: Checkout this repo
+       - name: Checkout repo
          uses: actions/checkout@v4
-       - name: Install build dependencies
+       - name: Install Dependencies
          run: |
            sudo apt update -y
-           sudo apt install -y git build-essential bc bison flex libelf-dev libssl-dev zip wget
-       - name: Download prebuilt AOSP clang
+           sudo apt install -y git build-essential libssl-dev bc bison flex libelf-dev zip
+       - name: Clone Proton Clang
          run: |
-           wget -q https://android.googlesource.com/platform/prebuilt/clang/archive/refs/heads/main.tar.gz
-           mkdir -p clang
-           tar -xf main.tar.gz -C clang --strip-components=1
-           echo "CLANG_PATH=$PWD/clang/bin" >> $GITHUB_ENV
-       - name: Pull kernel source
+           git clone --depth=1 https://github.com/kdrag0n/proton-clang.git clang
+       - name: Clone Xiaomi Kernel
          run: |
-           git clone --depth=1 https://github.com/MiCode/Xiaomi_Kernel_OpenSource.git -b popsicle-w-oss kernel
-           cd kernel
-           curl -LSs "https://raw.githubusercontent.com/tiann/KernelSU/main/kernel/setup.sh" | bash -
-       - name: Apply config
+           git clone --depth=1 -b popsicle-w-oss https://github.com/MiCode/Xiaomi_Kernel_OpenSource.git kernel
+       - name: Apply patches
          run: |
            cd kernel
-           cp ../pandora-defconfig .config
-           make olddefconfig
-       - name: Compile kernel
+           echo "patch place"
+       - name: Build kernel
          run: |
            cd kernel
-           PATH=${{ env.CLANG_PATH }}:$PATH
-           make -j$(nproc) LLVM=1 LLVM_IAS=1
-       - name: Package AnyKernel zip
+           export PATH="$GITHUB_WORKSPACE/clang/bin:$PATH"
+           make ARCH=arm64 pandora_defconfig
+           make ARCH=arm64 -j$(nproc) CC=clang CROSS_COMPILE=aarch64-linux-gnu-
+       - name: Package AnyKernel
          run: |
-           mkdir -p out
-           cp anykernel.sh out/
-           cp kernel/arch/arm64/boot/Image out/
-           cd out
-           zip -r ../kernel-pandora.zip .
-       - name: Upload zip
+           mkdir -p anykernel
+           cp $GITHUB_WORKSPACE/anykernel.sh anykernel/
+           cp kernel/arch/arm64/boot/Image anykernel/
+           cd anykernel
+           zip -r ../kernel.zip *
+       - name: Upload artifact
          uses: actions/upload-artifact@v4
          with:
-           name: kernel-pandora
-           path: kernel-pandora.zip
+           name: kernel-flash-zip
+           path: kernel.zip
