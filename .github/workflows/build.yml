@@ -1,13 +1,44 @@
-name: Test
+name: Build Pandora Kernel
 on:
-  push:
-    branches: [ main ]
-  workflow_dispatch:
-
-jobs:
-  test:
-    runs-on: ubuntu-latest
-    steps:
-      - name: hello
-        run: echo "ok"
-           echo "Test workflow syntax ok"
+   push:
+     branches: [ main ]
+   workflow_dispatch:
+ jobs:
+   build:
+     runs-on: ubuntu-latest
+     steps:
+       - name: Checkout this repo
+         uses: actions/checkout@v4
+       - name: Install build dependencies
+         run: |
+           sudo apt update -y
+           sudo apt install -y git build-essential bc bison flex libelf-dev zip cpio
+       - name: Clone Proton Clang
+         run: |
+           git clone --depth=1 https://github.com/kdrag0n/proton-clang.git clang
+       - name: Clone Xiaomi Kernel
+         run: |
+           git clone --depth=1 -b 这里替换成pandora分支名 https://github.com/MiCode/Xiaomi_Kernel_OpenSource.git kernel
+       - name: Prepare kernel config
+         run: |
+           cd kernel
+           export PATH="$GITHUB_WORKSPACE/clang/bin:$PATH"
+           make ARCH=arm64 pandora_defconfig
+       - name: Build kernel
+         run: |
+           cd kernel
+           export PATH="$GITHUB_WORKSPACE/clang/bin:$PATH"
+           make ARCH=arm64 -j$(nproc) CC=clang CROSS_COMPILE=aarch64-linux-gnu-
+       - name: Package AnyKernel
+         run: |
+           mkdir -p anykernel
+           # 你提前把 anykernel.sh 放到仓库根目录
+           cp -r anykernel.sh tools anykernel/ || true
+           cp kernel/arch/arm64/boot/Image anykernel/
+           cd anykernel
+           zip -r ../kernel.zip .
+       - name: Upload kernel zip
+         uses: actions/upload-artifact@v4
+         with:
+           name: kernel-pandora
+           path: kernel.zip
