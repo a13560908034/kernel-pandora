@@ -1,5 +1,5 @@
 name: Build Pandora Kernel
-on:
+ on:
    push:
      branches: [ main ]
    workflow_dispatch:
