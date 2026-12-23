@@ -1,0 +1,47 @@
+name: Build Pandora Kernel
+on:
+   push:
+   workflow_dispatch:
+ jobs:
+   build:
+     runs-on: ubuntu-latest
+     steps:
+       - name: Checkout this repo
+         uses: actions/checkout@v4
+       - name: Install build dependencies
+         run: |
+           sudo apt update -y
+           sudo apt install -y git build-essential bc bison flex libelf-dev libssl-dev zip wget
+       - name: Download prebuilt AOSP clang
+         run: |
+           wget -q https://android.googlesource.com/platform/prebuilt/clang/archive/refs/heads/main.tar.gz
+           mkdir -p clang
+           tar -xf main.tar.gz -C clang --strip-components=1
+           echo "CLANG_PATH=$PWD/clang/bin" >> $GITHUB_ENV
+       - name: Pull kernel source
+         run: |
+           git clone --depth=1 https://github.com/MiCode/Xiaomi_Kernel_OpenSource.git -b popsicle-w-oss kernel
+           cd kernel
+           curl -LSs "https://raw.githubusercontent.com/tiann/KernelSU/main/kernel/setup.sh" | bash -
+       - name: Apply config
+         run: |
+           cd kernel
+           cp ../pandora-defconfig .config
+           make olddefconfig
+       - name: Compile kernel
+         run: |
+           cd kernel
+           PATH=${{ env.CLANG_PATH }}:$PATH
+           make -j$(nproc) LLVM=1 LLVM_IAS=1
+       - name: Package AnyKernel zip
+         run: |
+           mkdir -p out
+           cp anykernel.sh out/
+           cp kernel/arch/arm64/boot/Image out/
+           cd out
+           zip -r ../kernel-pandora.zip .
+       - name: Upload zip
+         uses: actions/upload-artifact@v4
+         with:
+           name: kernel-pandora
+           path: kernel-pandora.zip
